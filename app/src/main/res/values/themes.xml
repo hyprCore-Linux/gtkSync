@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.GTKSync" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/bronze</item>
+        <item name="colorPrimaryVariant">@color/saddle</item>
+        <item name="colorOnPrimary">@color/obsidian</item>
+        <item name="android:colorBackground">@color/obsidian</item>
+        <item name="colorSurface">@color/saddle</item>
+        <item name="colorOnSurface">@color/alabaster</item>
+        <item name="android:statusBarColor">@color/obsidian</item>
+        <item name="android:navigationBarColor">@color/obsidian</item>
+        <item name="android:textColorPrimary">@color/alabaster</item>
+        <item name="android:textColorSecondary">@color/champagne</item>
+        <item name="android:textColorHint">@color/champagne</item>
+        <item name="colorControlActivated">@color/bronze</item>
+    </style>
+</resources>

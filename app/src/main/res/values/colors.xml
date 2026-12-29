@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="obsidian">#2B2A29</color>
+    <color name="saddle">#78512D</color>
+    <color name="bronze">#B88655</color>
+    <color name="champagne">#E2C097</color>
+    <color name="alabaster">#EAEAEA</color>
+    <color name="ic_launcher_background">#B88655</color>
+</resources>

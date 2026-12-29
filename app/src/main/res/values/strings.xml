@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GTKSync</string>
+    <string name="host_hint">Server host</string>
+    <string name="port_hint">Port</string>
+    <string name="user_hint">Username</string>
+    <string name="password_hint">Password</string>
+    <string name="connect">Connect</string>
+    <string name="connection_label">Server</string>
+    <string name="connection_empty">Set the host, username, and password</string>
+    <string name="connection_summary">%1$s · %2$s</string>
+    <string name="connection_toggle">Show or hide the server settings</string>
+    <string name="refresh">Refresh</string>
+    <string name="download">Download</string>
+    <string name="download_all">Download all</string>
+    <string name="status_idle">Enter the gtk-sync server, then connect.</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_files">%1$d files on %2$s</string>
+    <string name="status_empty">No files on the server.</string>
+    <string name="status_downloading">Downloading %1$d of %2$d · %3$s</string>
+    <string name="status_done">Saved %1$d files to Downloads/GTKSync</string>
+    <string name="need_host">Enter the server host.</string>
+    <string name="bad_port">Port must be a number.</string>
+    <string name="auth_failed">Username or password was rejected.</string>
+    <string name="connect_failed">Can\'t reach the gtk-sync server.</string>
+    <string name="http_error">Server returned HTTP %1$d.</string>
+    <string name="download_failed">Couldn\'t save %1$s</string>
+    <string name="file_size_date">%1$s · %2$s</string>
+    <string name="search_hint">Search files and folders</string>
+    <string name="search_empty">No files or folders match.</string>
+    <string name="folder_count">%1$d files</string>
+    <string name="folder_toggle">Open folder</string>
+    <string name="file_icon">File</string>
+    <string name="folder_up">Up</string>
+    <string name="status_folder">%1$s</string>
+</resources>
