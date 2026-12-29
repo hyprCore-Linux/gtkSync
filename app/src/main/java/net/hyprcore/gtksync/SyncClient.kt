@@ -7,7 +7,9 @@ import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.security.MessageDigest
 import java.security.SecureRandom
+import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import javax.net.ssl.HostnameVerifier
 import javax.net.ssl.HttpsURLConnection
@@ -17,20 +19,35 @@ import javax.net.ssl.X509TrustManager
 
 class SyncException(val code: Int, message: String) : IOException(message)
 
+/** The server's certificate is not the one the user trusted, or none is trusted yet. */
+class UntrustedCertificateException(
+    val address: String,
+    val fingerprint: String,
+) : CertificateException("untrusted certificate")
+
+/** The untrusted certificate behind a failed request, if that is why it failed. */
+fun Throwable.untrustedCertificate(): UntrustedCertificateException? =
+    generateSequence(this) { it.cause }
+        .take(10)
+        .filterIsInstance<UntrustedCertificateException>()
+        .firstOrNull()
+
 /**
  * Talks to a gtk-sync server: GET /v1/index lists files, GET /v1/blob downloads one.
- * The desktop client accepts the server's private LAN certificate, and so does this.
+ *
+ * Servers use a self-signed certificate, so there is no authority to check it against. The
+ * connection is accepted only if the certificate's SHA-256 fingerprint is [trustedFingerprint].
+ * Anything else fails during the TLS handshake, before the password is sent.
  */
 class SyncClient(
     host: String,
-    private val port: Int,
+    port: Int,
     user: String,
     pass: String,
+    private val trustedFingerprint: String?,
 ) {
-    private val host = host.trim()
-        .removePrefix("https://")
-        .removePrefix("http://")
-        .trimEnd('/')
+    private val host = cleanHost(host)
+    private val address = address(host, port)
 
     private val auth = "Basic " + Base64.encodeToString(
         "$user:$pass".toByteArray(Charsets.UTF_8),
@@ -83,30 +100,52 @@ class SyncClient(
     }
 
     private fun open(path: String): HttpsURLConnection {
-        val conn = URL("https://$host:$port$path").openConnection() as HttpsURLConnection
+        val conn = URL("https://$address$path").openConnection() as HttpsURLConnection
         conn.sslSocketFactory = socketFactory
+        // The exact certificate is already checked, so the name on it doesn't matter.
         conn.hostnameVerifier = HostnameVerifier { _, _ -> true }
+        conn.instanceFollowRedirects = false
         conn.connectTimeout = 15_000
         conn.readTimeout = 600_000
         conn.setRequestProperty("Authorization", auth)
         return conn
     }
 
+    private val socketFactory by lazy {
+        val trust = object : X509TrustManager {
+            override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) =
+                throw CertificateException("not a server")
+
+            override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {
+                val seen = fingerprint(chain.first())
+                if (seen != trustedFingerprint) throw UntrustedCertificateException(address, seen)
+            }
+
+            override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+        }
+        SSLContext.getInstance("TLS").apply {
+            init(null, arrayOf<TrustManager>(trust), SecureRandom())
+        }.socketFactory
+    }
+
     companion object {
+        /** Identifies a server when remembering its certificate. */
+        fun address(host: String, port: Int): String = "${cleanHost(host)}:$port"
+
+        private fun cleanHost(host: String): String = host.trim()
+            .removePrefix("https://")
+            .removePrefix("http://")
+            .trimEnd('/')
+            .lowercase()
+
+        /** Same format as the "Cert fingerprint" line printed by the gtk-sync installer. */
+        private fun fingerprint(cert: X509Certificate): String =
+            MessageDigest.getInstance("SHA-256").digest(cert.encoded)
+                .joinToString("") { "%02x".format(it) }
+
         fun isSafePath(path: String): Boolean {
             if (path.isBlank() || path.startsWith("/") || path.startsWith("\\")) return false
             return path.split('/').none { it == ".." || it == "." || it.isBlank() }
-        }
-
-        private val socketFactory by lazy {
-            val trust = object : X509TrustManager {
-                override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) = Unit
-                override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) = Unit
-                override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
-            }
-            SSLContext.getInstance("TLS").apply {
-                init(null, arrayOf<TrustManager>(trust), SecureRandom())
-            }.socketFactory
         }
     }
 }

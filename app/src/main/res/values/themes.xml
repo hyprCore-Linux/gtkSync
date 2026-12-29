@@ -13,5 +13,13 @@
         <item name="android:textColorSecondary">@color/champagne</item>
         <item name="android:textColorHint">@color/champagne</item>
         <item name="colorControlActivated">@color/bronze</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.GTKSync.Dialog</item>
+    </style>
+
+    <!-- Same dark dialog whether the phone is in light or dark mode. -->
+    <style name="ThemeOverlay.GTKSync.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorPrimary">@color/champagne</item>
+        <item name="colorSurface">@color/obsidian</item>
+        <item name="colorOnSurface">@color/alabaster</item>
     </style>
 </resources>

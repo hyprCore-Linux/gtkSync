@@ -22,6 +22,13 @@
     <string name="need_host">Enter the server host.</string>
     <string name="bad_port">Port must be a number.</string>
     <string name="auth_failed">Username or password was rejected.</string>
+    <string name="not_trusted">Not connected. This server isn\'t trusted.</string>
+    <string name="cert_new_title">Trust this server?</string>
+    <string name="cert_new_message">First connection to %1$s. Your password hasn\'t been sent.\n\nCheck that this matches the certificate fingerprint on your server:\n\n%2$s</string>
+    <string name="cert_trust">Trust</string>
+    <string name="cert_changed_title">Server certificate changed</string>
+    <string name="cert_changed_message">%1$s isn\'t using the certificate you trusted before. Your password hasn\'t been sent.\n\nThis is expected if gtk-sync was set up again. If it wasn\'t, someone may be posing as your server.\n\nNew fingerprint:\n\n%2$s</string>
+    <string name="cert_trust_new">Trust new certificate</string>
     <string name="connect_failed">Can\'t reach the gtk-sync server.</string>
     <string name="http_error">Server returned HTTP %1$d.</string>
     <string name="download_failed">Couldn\'t save %1$s</string>

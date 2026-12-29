@@ -19,6 +19,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import net.hyprcore.gtksync.databinding.ActivityMainBinding
 import java.io.File
 import java.io.FileOutputStream
@@ -28,6 +29,8 @@ import java.util.concurrent.Executors
 class MainActivity : AppCompatActivity() {
 
     private val io = Executors.newSingleThreadExecutor()
+    private val prefs by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
+    private val passwords by lazy { PasswordStore(prefs) }
     private lateinit var binding: ActivityMainBinding
     private lateinit var adapter: FileAdapter
     private val files = ArrayList<RemoteFile>()
@@ -83,11 +86,10 @@ class MainActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) = Unit
         })
 
-        val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         binding.host.setText(prefs.getString(KEY_HOST, ""))
         binding.port.setText(prefs.getString(KEY_PORT, "8443"))
         binding.username.setText(prefs.getString(KEY_USER, "mimic"))
-        binding.password.setText(prefs.getString(KEY_PASS, ""))
+        binding.password.setText(passwords.load())
 
         binding.connect.setOnClickListener { connect() }
         binding.connectionHeader.setOnClickListener {
@@ -135,9 +137,8 @@ class MainActivity : AppCompatActivity() {
                 }
             } catch (error: Exception) {
                 runOnUiThread {
-                    if (isFinishing) return@runOnUiThread
-                    binding.status.text = errorMessage(error)
-                    setConnectionOpen(true)
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    showError(error)
                     setBusy(false)
                 }
             }
@@ -174,7 +175,15 @@ class MainActivity : AppCompatActivity() {
                 try {
                     writeFile(client, file, publicStorage)
                     saved++
-                } catch (_: Exception) {
+                } catch (error: Exception) {
+                    if (error.untrustedCertificate() != null) {
+                        runOnUiThread {
+                            if (isFinishing || isDestroyed) return@runOnUiThread
+                            showError(error)
+                            setBusy(false)
+                        }
+                        return@execute
+                    }
                     runOnUiThread {
                         Toast.makeText(
                             this,
@@ -241,13 +250,13 @@ class MainActivity : AppCompatActivity() {
         }
         val user = binding.username.text.toString()
         val pass = binding.password.text.toString()
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+        prefs.edit()
             .putString(KEY_HOST, host)
             .putString(KEY_PORT, port.toString())
             .putString(KEY_USER, user)
-            .putString(KEY_PASS, pass)
             .apply()
-        return SyncClient(host, port, user, pass)
+        passwords.save(pass)
+        return SyncClient(host, port, user, pass, prefs.getString(certKey(SyncClient.address(host, port)), null))
     }
 
     private fun openFolder(path: String) {
@@ -288,6 +297,37 @@ class MainActivity : AppCompatActivity() {
         binding.downloadAll.isEnabled = !value && adapter.filesUnder(currentFolder()).isNotEmpty()
     }
 
+    private fun showError(error: Exception) {
+        setConnectionOpen(true)
+        val untrusted = error.untrustedCertificate()
+        if (untrusted == null) {
+            binding.status.text = errorMessage(error)
+            return
+        }
+        binding.status.setText(R.string.not_trusted)
+        askToTrust(untrusted.address, untrusted.fingerprint)
+    }
+
+    /** Shown the first time a server is used, and again if its certificate changes. */
+    private fun askToTrust(address: String, fingerprint: String) {
+        val key = certKey(address)
+        val changed = prefs.contains(key)
+        val grouped = fingerprint.chunked(4).chunked(4).joinToString("\n") { it.joinToString(" ") }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(if (changed) R.string.cert_changed_title else R.string.cert_new_title)
+            .setMessage(
+                getString(if (changed) R.string.cert_changed_message else R.string.cert_new_message, address, grouped),
+            )
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(if (changed) R.string.cert_trust_new else R.string.cert_trust) { _, _ ->
+                prefs.edit().putString(key, fingerprint).apply()
+                connect()
+            }
+            .show()
+    }
+
+    private fun certKey(address: String): String = "cert:$address"
+
     private fun errorMessage(error: Exception): String {
         if (error is SyncException && error.code == 401) return getString(R.string.auth_failed)
         if (error is SyncException) return getString(R.string.http_error, error.code)
@@ -315,7 +355,6 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_HOST = "host"
         private const val KEY_PORT = "port"
         private const val KEY_USER = "user"
-        private const val KEY_PASS = "pass"
         private const val STATE_CONNECTION_OPEN = "connection_open"
     }
 }

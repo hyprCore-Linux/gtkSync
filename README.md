@@ -17,10 +17,15 @@ You need a running gtk-sync server and a phone that can reach it, usually on the
 
 ## Security
 
-Use this app only on a network you trust.
+- **The app remembers your server's certificate.** gtk-sync servers use a self-signed certificate, so the first time you connect, the app shows its SHA-256 fingerprint and asks whether to trust it. Your password isn't sent until you do. If the certificate changes later, the app stops and warns you.
+- **The saved password is encrypted** with a key held in the Android Keystore.
+- **The app's data is left out of Android backups** and transfers to a new phone, so you'll enter your connection details again there.
 
-- **The server's certificate isn't verified.** gtk-sync servers use a private certificate, and the app accepts any certificate. Traffic is encrypted, but someone who can intercept it could pose as your server and read the password.
-- **The password is stored unencrypted** in the app's private storage, and Android backups may include it. Use a password you don't use anywhere else.
+To check the fingerprint, compare it with the `Cert fingerprint` line shown when gtk-sync was installed, or run this on the server, using the `cert_path` from `/etc/gtk-sync/server.toml`:
+
+```bash
+sudo openssl x509 -in /var/lib/gtk-sync/cert.pem -noout -fingerprint -sha256
+```
 
 ## Building
 
